@@ -54,10 +54,18 @@ function decrypt(data: Buffer): Buffer {
 
 /**
  * The project has two blob stores: a public one for testimonial videos and a
- * private one for documents. BLOB_STORE_ID points at the public store, so the
- * private store is named explicitly on every document call.
+ * private one for documents, and BLOB_STORE_ID points at the public store.
+ *
+ * The read-write token already names the store it belongs to, so passing it
+ * explicitly is what pins documents to the private store. It also has to be
+ * passed: when no token is given, @vercel/blob prefers the project's OIDC
+ * credentials together with BLOB_STORE_ID and ignores BLOB_READ_WRITE_TOKEN
+ * altogether, which is rejected as "Access denied" because the project is not
+ * federated with the private store.
  */
-function documentStore(): { storeId: string } | Record<string, never> {
+function documentStore(): { token: string } | { storeId: string } | Record<string, never> {
+  const token = process.env.BLOB_DOCUMENTS_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN;
+  if (token) return { token };
   const storeId = process.env.BLOB_DOCUMENTS_STORE_ID;
   return storeId ? { storeId } : {};
 }
